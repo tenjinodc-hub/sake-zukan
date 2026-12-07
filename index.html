@@ -65,7 +65,7 @@ button{cursor:pointer}
 .bar input,.bar select{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
 .bar input{flex:1 1 180px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--shu);color:#fff;border:0;border-radius:999px;height:34px;padding:0 12px;font-size:14px}
-.note{max-width:1240px;margin:12px auto 0;font-size:14px;color:var(--mute)}
+.note{max-width:1240px;margin:12px auto 0;font-size:14px;color:var(--mute);white-space:pre-line}
 </style>
 <nav class="bar"><div class="in">
   <div class="tabs" role="tablist">
@@ -243,23 +243,47 @@ const no=n=>'No.'+String(n).padStart(3,'0');
 async function reload(){items=(await dbAll()).filter(i=>i.pending!=='del');render();showSync()}
 const FIELDS=['name','brewery','pref','type','rice','polish','abv','date','temp','place','memo','rating','sweet','body','by','createdAt','updatedAt','photoAt'];
 
-let syncing=false,again=false,lastErr='',readOk=false;
+let syncing=false,again=false,lastErr='',readOk=false,readErr='';
+// 読み取りに失敗した理由を、わかる言葉にする
+async function whyFailed(r){
+  let up=0;try{const j=await r.clone().json();up=j.status||0}catch{}
+  if(r.status===401)return '合言葉が違います';
+  if(r.status===403)return 'アプリのURLがサーバーに許可されていません（ALLOWED_ORIGIN）';
+  if(r.status===502){
+    if(up===400)return 'Anthropicの残高不足か、APIの設定エラー';
+    if(up===401||up===403)return 'APIキーが無効です（ANTHROPIC_API_KEY）';
+    if(up===404)return '読み取りに使うモデルが見つかりません';
+    if(up===429)return 'APIの使いすぎ制限中（少し待つと直ります）';
+    if(up>=500)return 'Anthropic側が混雑中（あとで自動でやり直します）';
+    return 'Anthropicからエラー '+up;
+  }
+  if(r.status===500)return 'サーバーの保存先（SAKE）の設定を確認してください';
+  return 'サーバーエラー '+r.status;
+}
+const tries=()=>{try{return JSON.parse(localStorage.getItem('sz-tries')||'{}')}catch{return {}}};
+const bumpTry=id=>{const t=tries();t[id]={n:((t[id]||{}).n||0)+1,at:Date.now()};try{localStorage.setItem('sz-tries',JSON.stringify(t))}catch{}};
+const canRetry=id=>{const t=tries()[id];return !t||(t.n<5&&Date.now()-t.at>(t.n<2?60e3:30*60e3))};
 function showSync(){
   if(!canRead()){status(items.length?'共有サーバーが未設定のため、この端末の中だけに保存しています。':'');return}
   const n=items.filter(i=>i.pending).length;
-  status(lastErr?lastErr:n?`未送信 ${n}件（つながったら自動で送ります）`:'2人の図鑑と同期済み');
+  status(lastErr?lastErr:(n?`未送信 ${n}件（つながったら自動で送ります）`:'2人の図鑑と同期済み')+(readErr?`\nラベル読み取り失敗：${readErr}`:''));
 }
 async function sync(){
   if(!canRead()||!idb)return;
   if(syncing){again=true;return}
   syncing=true;
   try{
-    // 0. 圏外で撮った分のラベルを読む
+    // 0. 読めていない分（圏外で撮った・失敗した・相手が撮った）のラベルを読み直す
     for(const it of await dbAll()){
-      if(!it.needsRead||!it.photo||it.pending==='del')continue;
+      if(!it.photo||it.pending==='del')continue;
+      if(!it.needsRead&&it.name!=='銘柄不明')continue;
+      if(!canRetry(it.id))continue;
+      bumpTry(it.id);
       const small=await shrink(it.photo,1024);
       const r=await api('/read',{method:'POST',body:JSON.stringify({image:(await toB64(small)).split(',')[1]})});
-      if(r.status===401)throw new Error('token');if(!r.ok)break;
+      if(r.status===401)throw new Error('token');
+      if(!r.ok){readErr=await whyFailed(r);showSync();break}
+      readErr='';
       const d=await r.json();const cur=await tx('readonly',st=>st.get(it.id));if(!cur)continue;
       const set=(k,v,ok=true)=>{if(v!=null&&v!==''&&ok&&(!cur[k]||(k==='name'&&cur[k]==='銘柄不明')))cur[k]=v};
       set('name',d.name);set('brewery',d.brewery);set('pref',d.prefecture,PREFS.includes(d.prefecture));set('type',d.type,TYPES.includes(d.type));set('rice',d.rice);
@@ -296,7 +320,7 @@ async function sync(){
       if(it.hasPhoto&&!it.photo&&!it.pending){
         const pr=await api('/photo/'+it.id);if(!pr.ok)continue;
         const cur=await tx('readonly',st=>st.get(it.id));if(!cur)continue;
-        cur.photo=await pr.blob();await dbPut(cur);await reload();
+        cur.photo=await pr.blob();await dbPut(cur);await reload();if(cur.name==='銘柄不明')again=true;
       }
     }
   }catch(e){lastErr=e.message==='token'?'合言葉が違うため同期できません（歯車から確認）':navigator.onLine===false?'圏外のため、この端末に保存しています。':'同期できませんでした。あとで自動でやり直します。';showSync()}
@@ -389,10 +413,11 @@ async function readLabel(){
     const r=await api('/read',{method:'POST',body:JSON.stringify({image:data}),signal:ctl.signal});
     clearTimeout(tm);
     if(r.status===401)throw new Error('合言葉が違います');
-    if(!r.ok)throw new Error('サーバーエラー '+r.status);
+    if(!r.ok){readErr=await whyFailed(r);throw new Error(readErr)}
+    readErr='';
     const d=await r.json();readOk=true;let filled=0;
     const over=!editing;
-    const put=(k,v)=>{if(v==null||v==='')return;if(form[k].value&&!over)return;form[k].value=String(v);if(form[k].value)filled++};
+    const put=(k,v)=>{if(v==null||v==='')return;if(form[k].value&&!over&&!(k==='name'&&form[k].value==='銘柄不明'))return;form[k].value=String(v);if(form[k].value)filled++};
     put('name',d.name);put('brewery',d.brewery);
     if(PREFS.includes(d.prefecture))put('pref',d.prefecture);
     if(TYPES.includes(d.type))put('type',d.type);
@@ -401,7 +426,7 @@ async function readLabel(){
     if(typeof d.abv==='number')put('abv',d.abv);
     $('#aiMsg').textContent=filled?`「${form.name.value||'銘柄不明'}」として読み取りました。`:(editing?'ラベルから読み取れませんでした。下の欄から入力できます。':'ラベルから読み取れませんでした。登録後に「編集」から銘柄を入れられます。');
   }catch(err){
-    $('#aiMsg').textContent=(navigator.onLine===false?'圏外なので、つながったら自動で読み取ります。':'読み取れませんでした（'+(err.name==='AbortError'?'時間切れ':err.message)+'）。つながり次第もう一度試します。');
+    $('#aiMsg').textContent=(navigator.onLine===false?'圏外なので、つながったら自動で読み取ります。':'読み取れませんでした（'+(err.name==='AbortError'?'時間切れ':err.message)+'）。あとで自動でもう一度試します。');
   }
   $('#readBtn').disabled=!canRead();
 }
