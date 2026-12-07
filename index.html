@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日本酒図鑑</title>
+<meta name="theme-color" content="#1b2d52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="日本酒図鑑">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かで品のある、酒蔵の帳面
+   IDEA: 酒銘録 — 飲んだ一本ずつ番号が振られていく図鑑
+   PICTURE: ラベル写真のカードが並ぶ棚と、47都道府県の制覇タイル
+   COLOUR and TYPE: 藍の帯・白い紙・朱の落款 / しっぽり明朝＋禅角ゴシック
+   LAYOUT: 藍の見出し帯 → タブ → 図鑑グリッド。スマホ1列〜2列 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131d);--ink:light-dark(#141a26,#e9ecf2);--mute:light-dark(#5d6575,#9aa3b4);--ai:light-dark(#1b2d52,#16233f);--ai2:light-dark(#2c4577,#2a3f6b);--line:light-dark(#e3e5ea,#263046);--card:light-dark(#ffffff,#151c2a);--shu:#c8282e;--soft:light-dark(#f2f4f8,#1a2233)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.min{font-family:"Shippori Mincho B1",serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ai);color:#fff;padding:calc(28px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 22px max(5vw,16px,env(safe-area-inset-left))}
+.gear{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border:0;border-radius:50%;background:#ffffff1a;color:#fff;display:grid;place-items:center}
+.gear svg{width:22px;height:22px}
+.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(34px,7vw,50px);line-height:1.05;font-weight:800;letter-spacing:.04em}
+.top p{margin:6px 0 0;color:#c9d3ea;font-size:14px}
+.stats{display:flex;gap:22px}
+.stat b{display:block;font:800 clamp(28px,6vw,40px)/1 "Shippori Mincho B1",serif}
+.stat span{font-size:13px;color:#c9d3ea}
+.add{display:inline-flex;align-items:center;gap:8px;background:var(--shu);color:#fff;border:0;border-radius:999px;padding:0 22px;height:48px;font-weight:700;font-size:16px;box-shadow:0 6px 18px #0004}
+.add svg{width:20px;height:20px}
+</style>
+<header class="top" style="position:relative"><button class="gear" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><div class="in">
+  <div><h1>日本酒図鑑</h1><p>飲んだ一本を、ラベル写真で残していく。</p></div>
+  <div class="stats">
+    <div class="stat"><b id="sCount">0</b><span>銘柄</span></div>
+    <div class="stat"><b id="sPref">0<small style="font-size:.5em">/47</small></b><span>都道府県</span></div>
+  </div>
+  <button class="add" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>撮って記録</button>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.bar .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;background:var(--soft);border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;border-radius:999px;padding:0 16px;height:38px;font-weight:700;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ai);color:#fff}
+.bar input,.bar select{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:16px}
+.bar input{flex:1 1 180px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--shu);color:#fff;border:0;border-radius:999px;height:34px;padding:0 12px;font-size:14px}
+.note{max-width:1240px;margin:12px auto 0;font-size:14px;color:var(--mute)}
+</style>
+<nav class="bar"><div class="in">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tZukan" aria-selected="true">図鑑</button>
+    <button role="tab" id="tMap" aria-selected="false">都道府県</button>
+  </div>
+  <input id="q" type="search" placeholder="銘柄・蔵元・メモで検索">
+  <select id="fType" aria-label="特定名称で絞る"><option value="">すべての種類</option></select>
+  <select id="sort" aria-label="並び順"><option value="new">新しい順</option><option value="old">古い順（No.順）</option><option value="rate">評価が高い順</option></select>
+  <button class="chip hide" id="prefChip"></button>
+</div></nav>
+
+<style>
+main{padding:20px max(5vw,16px) calc(60px + env(safe-area-inset-bottom))}
+.grid{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.ph{aspect-ratio:3/4;background:var(--soft);position:relative;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .no{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font:600 12px/1 "Shippori Mincho B1",serif;padding:5px 7px;border-radius:6px}
+.ph .nophoto{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font:800 34px "Shippori Mincho B1",serif;writing-mode:vertical-rl;letter-spacing:.2em}
+.cb{padding:10px 12px 12px}
+.cb h3{margin:0;font-size:17px;line-height:1.3}
+.cb .sub{font-size:13px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{color:var(--shu);font-size:13px;letter-spacing:1px;white-space:nowrap}
+.empty{max-width:520px;margin:40px auto;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:26px;margin:0 0 8px}
+</style>
+<main>
+  <section id="vZukan">
+    <div class="grid" id="grid"></div>
+    <div class="empty hide" id="empty"></div>
+    <p class="note" id="status"></p>
+  </section>
+
+<style>
+.pmap{max-width:1240px;margin:auto}
+.reg{margin-bottom:18px}
+.reg h3{font-size:16px;margin:0 0 8px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.tile{height:64px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:700;font-size:15px}
+.tile small{font-weight:400;font-size:12px;color:var(--mute)}
+.tile.on{background:var(--ai2);color:#fff;border-color:transparent}
+.tile.on small{color:#d6def0}
+.tile.lots{background:var(--shu)}
+</style>
+  <section id="vMap" class="hide"><div class="pmap" id="pmap"></div></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:min(680px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(28px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh h2{margin:0;font-size:24px}
+.x{border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;font-size:20px}
+.pick{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;margin-bottom:14px}
+.pick .ph{border-radius:10px;width:120px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.btn.pri{background:var(--ai);color:#fff;border-color:transparent}
+.btn.red{color:var(--shu)}
+.btn:disabled{opacity:.5}
+.ai{margin-top:8px;font-size:13px;color:var(--mute)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.f .w{grid-column:1/-1}
+.f input,.f select,.f textarea{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px;color:var(--ink)}
+.f textarea{height:auto;min-height:80px;padding:10px}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:none;font-size:28px;line-height:1;color:var(--line);width:40px;height:44px}
+.stars button.on{color:var(--shu)}
+.rng{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.rng input{flex:1;height:30px;padding:0;accent-color:var(--shu);border:0;background:none}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.dimg{width:100%;max-height:55vh;object-fit:contain;background:var(--soft);border-radius:12px;display:block}
+.dl{display:grid;grid-template-columns:7em 1fr;gap:6px 10px;margin:14px 0;font-size:15px}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+.meter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.meter i{flex:1;height:6px;background:var(--soft);border-radius:3px;position:relative}
+.meter i b{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--shu);transform:translateX(-50%)}
+.memo{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font-size:15px}
+</style>
+<div class="ov hide" id="ovForm"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="sh"><h2 id="fTitle">一本記録する</h2><button class="x" data-close aria-label="閉じる">×</button></div>
+  <div class="pick">
+    <div class="ph" id="fPh"><div class="nophoto">写真</div></div>
+    <div>
+      <label class="btn pri" for="file" id="pickLbl">写真を撮り直す</label>
+      <input id="file" type="file" accept="image/*" class="hide">
+      <div style="margin-top:8px" id="readWrap"><button class="btn" id="readBtn" disabled>ラベルから自動入力</button></div>
+      <div class="ai" id="aiMsg">写真を選ぶと、Claudeがラベルを読んで銘柄などを埋めます。</div>
+    </div>
+  </div>
+  <form class="f" id="form">
+    <div class="w"><div style="font-size:13px;color:var(--mute)">評価（5段階）</div><div class="stars" id="stars"></div></div>
+    <label class="w">メモ（任意）<textarea name="memo" placeholder="香り・味・合わせた料理など"></textarea></label>
+    <details class="w" id="info"><summary class="btn" style="width:100%">写真から読み取った情報（確認・修正）</summary>
+    <div class="f" style="margin-top:12px">
+    <label class="w">銘柄<input name="name" placeholder="写真から自動で入ります"></label>
+    <label>蔵元<input name="brewery"></label>
+    <label>都道府県<select name="pref"><option value="">—</option></select></label>
+    <label>特定名称<select name="type"><option value="">—</option></select></label>
+    <label>酒米<input name="rice"></label>
+    <label>精米歩合（%）<input name="polish" inputmode="numeric"></label>
+    <label>度数（%）<input name="abv" inputmode="decimal"></label>
+    <label>飲んだ日<input name="date" type="date"></label>
+    <label>飲み方<select name="temp"><option value="">—</option><option>冷酒</option><option>常温</option><option>ぬる燗</option><option>熱燗</option></select></label>
+    <label class="w">飲んだ場所<input name="place" placeholder="店名・自宅など"></label>
+    <div class="w rng">甘口<input type="range" name="sweet" min="-2" max="2" step="1" value="0">辛口</div>
+    <div class="w rng">淡麗<input type="range" name="body" min="-2" max="2" step="1" value="0">濃醇</div>
+    </div></details>
+  </form>
+  <div class="acts"><button class="btn" data-close>やめる</button><button class="btn pri" id="saveBtn">図鑑に登録</button></div>
+</div></div>
+
+<div class="ov hide" id="ovDet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="sh"><h2 id="dTitle"></h2><button class="x" data-close aria-label="閉じる">×</button></div>
+  <div id="dBody"></div>
+  <div class="acts" id="dActs"></div>
+</div></div>
+<div class="ov hide" id="ovSet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sh"><h2 id="setTitle">設定</h2><button class="x" data-close aria-label="閉じる">×</button></div>
+  <h3 style="margin:0 0 6px;font-size:17px">共有とラベル読み取り</h3>
+  <p class="ai" style="margin:0 0 10px">2人とも同じURLと合言葉を入れると、同じ図鑑を見て記録できます。合言葉を知っている人だけが読み書きできます。</p>
+  <div class="f">
+    <label class="w">共有サーバーのURL<input id="cfgUrl" type="url" placeholder="https://sake-label.xxxx.workers.dev" autocomplete="off" autocapitalize="off"></label>
+    <label class="w">合言葉<input id="cfgTok" type="password" autocomplete="off" autocapitalize="off"></label>
+    <label class="w">あなたの名前（誰が記録したか表示）<input id="cfgName" maxlength="20" placeholder="例：よしと"></label>
+  </div>
+  <div class="acts" style="justify-content:flex-start"><button class="btn pri" id="cfgSave">保存</button><span class="ai" id="cfgMsg" style="align-self:center;margin:0"></span></div>
+  <h3 style="margin:24px 0 6px;font-size:17px">バックアップ</h3>
+  <p class="ai" style="margin:0 0 10px">記録は共有サーバーに保存されています。念のための控えとして、写真ごと1つのファイルに書き出せます。</p>
+  <div class="acts" style="justify-content:flex-start;margin-top:0"><button class="btn" id="expBtn">書き出す</button><label class="btn" for="impFile">読み込む</label><input id="impFile" type="file" accept="application/json,.json" class="hide"></div>
+  <p class="ai" id="bkMsg"></p>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REG=[["北海道・東北",["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県"]],["関東",["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"]],["中部",["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"]],["近畿",["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"]],["中国・四国",["鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県"]],["九州・沖縄",["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]]];
+const PREFS=REG.flatMap(r=>r[1]);
+const TYPES=["純米大吟醸","大吟醸","純米吟醸","吟醸","特別純米","純米","特別本醸造","本醸造","普通酒","その他"];
+const short=p=>p==="北海道"?p:p.replace(/[都府県]$/,'');
+const form=$('#form');
+form.pref.insertAdjacentHTML('beforeend',PREFS.map(p=>`<option>${p}</option>`).join(''));
+form.type.insertAdjacentHTML('beforeend',TYPES.map(t=>`<option>${t}</option>`).join(''));
+$('#fType').insertAdjacentHTML('beforeend',TYPES.map(t=>`<option>${t}</option>`).join(''));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const status=t=>{$('#status').textContent=t||''};
+
+/* ---- 保存（このiPhoneの中：IndexedDB） ---- */
+let idb=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('sake-zukan',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(mode,fn){return new Promise((res,rej)=>{const t=idb.transaction('items',mode);const st=t.objectStore('items');const out=fn(st);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const dbAll=()=>tx('readonly',st=>st.getAll());
+const dbPut=it=>tx('readwrite',st=>st.put(it));
+const dbDel=id=>tx('readwrite',st=>st.delete(id));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---- 設定 ---- */
+const ls=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
+const cfg={get url(){return ls('sz-url').replace(/\/+$/,'')},get tok(){return ls('sz-tok')},get name(){return ls('sz-name')}};
+const canRead=()=>!!(cfg.url&&cfg.tok);
+const api=(path,opt={})=>fetch(cfg.url+path,{...opt,headers:{'X-App-Token':cfg.tok,...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}});
+
+let items=[],prefFilter='',urls=new Map();
+let editing=null,photoBlob=null,photoUrl=null,rating=0,saving=false,reading=null;
+const imgSrc=it=>{if(!it.photo)return '';let u=urls.get(it.id);if(!u||u.b!==it.photo){if(u)URL.revokeObjectURL(u.u);u={b:it.photo,u:URL.createObjectURL(it.photo)};urls.set(it.id,u)}return u.u};
+const stars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
+const numbered=()=>{const s=[...items].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));const m={};s.forEach((it,i)=>m[it.id]=i+1);return m};
+const no=n=>'No.'+String(n).padStart(3,'0');
+async function reload(){items=(await dbAll()).filter(i=>i.pending!=='del');render();showSync()}
+const FIELDS=['name','brewery','pref','type','rice','polish','abv','date','temp','place','memo','rating','sweet','body','by','createdAt','updatedAt','photoAt'];
+
+let syncing=false,again=false,lastErr='',readOk=false;
+function showSync(){
+  if(!canRead()){status(items.length?'共有サーバーが未設定のため、この端末の中だけに保存しています。':'');return}
+  const n=items.filter(i=>i.pending).length;
+  status(lastErr?lastErr:n?`未送信 ${n}件（つながったら自動で送ります）`:'2人の図鑑と同期済み');
+}
+async function sync(){
+  if(!canRead()||!idb)return;
+  if(syncing){again=true;return}
+  syncing=true;
+  try{
+    // 0. 圏外で撮った分のラベルを読む
+    for(const it of await dbAll()){
+      if(!it.needsRead||!it.photo||it.pending==='del')continue;
+      const small=await shrink(it.photo,1024);
+      const r=await api('/read',{method:'POST',body:JSON.stringify({image:(await toB64(small)).split(',')[1]})});
+      if(r.status===401)throw new Error('token');if(!r.ok)break;
+      const d=await r.json();const cur=await tx('readonly',st=>st.get(it.id));if(!cur)continue;
+      const set=(k,v,ok=true)=>{if(v!=null&&v!==''&&ok&&(!cur[k]||(k==='name'&&cur[k]==='銘柄不明')))cur[k]=v};
+      set('name',d.name);set('brewery',d.brewery);set('pref',d.prefecture,PREFS.includes(d.prefecture));set('type',d.type,TYPES.includes(d.type));set('rice',d.rice);
+      if(typeof d.polish==='number')set('polish',d.polish);if(typeof d.abv==='number')set('abv',d.abv);
+      delete cur.needsRead;cur.updatedAt=Date.now();cur.pending='put';await dbPut(cur);await reload();
+    }
+    // 1. 未送信を送る
+    for(const it of await dbAll()){
+      if(it.pending==='del'){const r=await api('/items/'+it.id,{method:'DELETE'});if(r.status===401)throw new Error('token');if(r.ok)await dbDel(it.id)}
+      else if(it.pending==='put'){
+        const item={};for(const k of FIELDS)if(it[k]!==undefined)item[k]=it[k];
+        const body={item};if(it.photoPending&&it.photo)body.photo=(await toB64(it.photo)).split(',')[1];
+        const r=await api('/items/'+it.id,{method:'PUT',body:JSON.stringify(body)});
+        if(r.status===401)throw new Error('token');
+        if(r.ok){const cur=(await tx('readonly',st=>st.get(it.id)));if(cur&&cur.updatedAt===it.updatedAt){delete cur.pending;delete cur.photoPending;if(it.photo)cur.hasPhoto=true;await dbPut(cur)}}
+      }
+    }
+    // 2. 相手の記録を受け取る
+    const r=await api('/items');if(r.status===401)throw new Error('token');if(!r.ok)throw new Error('http');
+    const remote=(await r.json()).items||[];
+    const local=new Map((await dbAll()).map(i=>[i.id,i]));
+    const seen=new Set();
+    for(const it of remote){
+      if(typeof it.id!=='string')continue;seen.add(it.id);
+      const l=local.get(it.id);if(l&&l.pending)continue;
+      if(l&&l.updatedAt===it.updatedAt)continue;
+      const keep=l&&l.photo&&l.photoAt===it.photoAt?l.photo:undefined;
+      await dbPut({...it,photo:keep});
+    }
+    for(const [id,l] of local)if(!l.pending&&!seen.has(id))await dbDel(id);
+    lastErr='';await reload();
+    // 3. 写真を取ってくる
+    for(const it of await dbAll()){
+      if(it.hasPhoto&&!it.photo&&!it.pending){
+        const pr=await api('/photo/'+it.id);if(!pr.ok)continue;
+        const cur=await tx('readonly',st=>st.get(it.id));if(!cur)continue;
+        cur.photo=await pr.blob();await dbPut(cur);await reload();
+      }
+    }
+  }catch(e){lastErr=e.message==='token'?'合言葉が違うため同期できません（歯車から確認）':navigator.onLine===false?'圏外のため、この端末に保存しています。':'同期できませんでした。あとで自動でやり直します。';showSync()}
+  syncing=false;
+  if(again){again=false;sync()}
+}
+
+function render(){
+  const nums=numbered();
+  const prefs=new Set(items.map(i=>i.pref).filter(Boolean));
+  $('#sCount').textContent=items.length;
+  $('#sPref').firstChild.textContent=prefs.size;
+  const q=$('#q').value.trim().toLowerCase(),ft=$('#fType').value,so=$('#sort').value;
+  let list=items.filter(it=>(!ft||it.type===ft)&&(!prefFilter||it.pref===prefFilter)&&(!q||[it.name,it.brewery,it.memo,it.place,it.rice,it.pref].join(' ').toLowerCase().includes(q)));
+  list.sort(so==='old'?(a,b)=>nums[a.id]-nums[b.id]:so==='rate'?(a,b)=>(b.rating||0)-(a.rating||0)||nums[b.id]-nums[a.id]:(a,b)=>(b.date||'').localeCompare(a.date||'')||nums[b.id]-nums[a.id]);
+  $('#prefChip').classList.toggle('hide',!prefFilter);
+  $('#prefChip').textContent=prefFilter+' の銘柄 ×';
+  $('#grid').innerHTML=list.map(it=>`<button class="card" data-id="${esc(it.id)}"><div class="ph">${it.photo?`<img loading="lazy" alt="" src="${esc(imgSrc(it))}">`:(it.hasPhoto?'<div class="nophoto" style="font-size:16px">写真を読込中</div>':`<div class="nophoto">${esc((it.name||'').slice(0,4))}</div>`)}<span class="no">${no(nums[it.id])}</span></div><div class="cb"><h3>${esc(it.name)}</h3><div class="sub">${esc([it.brewery,it.pref&&short(it.pref)].filter(Boolean).join('・')||'　')}</div><div class="row">${it.type?`<span class="tag">${esc(it.type)}</span>`:'<span></span>'}<span class="st">${stars(it.rating)}</span></div></div></button>`).join('');
+  const em=$('#empty');
+  if(!items.length){em.innerHTML='<h2>まだ一本もありません</h2><p>「撮って記録」でラベルを撮ると、No.001 として図鑑に載ります。</p>'+(canRead()?'':'<p>右上の歯車から、共有とラベル読み取りの設定をしてください。</p>');em.classList.remove('hide')}
+  else if(!list.length){em.innerHTML='<p>条件に合う銘柄はありません。</p>';em.classList.remove('hide')}
+  else em.classList.add('hide');
+  const cnt={};items.forEach(i=>{if(i.pref)cnt[i.pref]=(cnt[i.pref]||0)+1});
+  $('#pmap').innerHTML=REG.map(([r,ps])=>`<div class="reg"><h3>${r}　${ps.filter(p=>cnt[p]).length}/${ps.length}</h3><div class="tiles">${ps.map(p=>`<button class="tile${cnt[p]?' on':''}${cnt[p]>=5?' lots':''}" data-pref="${p}">${short(p)}<small>${cnt[p]?cnt[p]+'本':'—'}</small></button>`).join('')}</div></div>`).join('');
+}
+
+function tab(t){
+  $('#tZukan').setAttribute('aria-selected',t==='z');$('#tMap').setAttribute('aria-selected',t==='m');
+  $('#vZukan').classList.toggle('hide',t!=='z');$('#vMap').classList.toggle('hide',t!=='m');
+}
+$('#tZukan').onclick=()=>tab('z');$('#tMap').onclick=()=>tab('m');
+$('#q').oninput=render;$('#fType').onchange=render;$('#sort').onchange=render;
+$('#prefChip').onclick=()=>{prefFilter='';render()};
+$('#pmap').onclick=e=>{const b=e.target.closest('[data-pref]');if(!b)return;prefFilter=b.dataset.pref;tab('z');render();scrollTo({top:0})};
+
+function open(id){$(id).classList.remove('hide');document.body.style.overflow='hidden'}
+function close(){document.querySelectorAll('.ov').forEach(o=>o.classList.add('hide'));document.body.style.overflow=''}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target.classList.contains('ov'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function drawStars(){$('#stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=rating?'on':''}" aria-label="${n}つ星">★</button>`).join('')}
+$('#stars').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;rating=rating===n?0:n;drawStars()};
+
+function setPreview(src){$('#fPh').innerHTML=src?`<img alt="" src="${esc(src)}">`:'<div class="nophoto">写真</div>'}
+function openForm(it){
+  editing=it||null;photoBlob=null;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;
+  form.reset();reading=null;$('#info').open=!!it;$('#info').classList.toggle('hide',!it);$('#readWrap').classList.toggle('hide',!it);$('#file').value='';
+  const v=it||{date:today()};
+  for(const k of ['name','brewery','pref','type','rice','polish','abv','date','temp','place','memo'])form[k].value=v[k]??'';
+  form.sweet.value=v.sweet??0;form.body.value=v.body??0;rating=v.rating||0;drawStars();
+  setPreview(it&&it.photo?imgSrc(it):'');
+  $('#fTitle').textContent=it?'記録を直す':'評価する';
+  $('#saveBtn').textContent=it?'保存する':'図鑑に登録';
+  $('#readBtn').disabled=!(canRead()&&it&&it.photo);
+  $('#aiMsg').textContent='';
+  $('#pickLbl').textContent=it?'写真を変える':'撮り直す';
+  if(it)open('#ovForm');
+}
+$('#addBtn').onclick=()=>{openForm();$('#file').click()};
+
+async function shrink(blob,max){
+  let bmp;
+  try{bmp=await createImageBitmap(blob,{imageOrientation:'from-image'})}catch{bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)})}
+  const w=bmp.width,h=bmp.height,s=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+}
+const toB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  open('#ovForm');
+  $('#aiMsg').textContent='写真を準備中…';
+  try{photoBlob=await shrink(f,1600)}catch{$('#aiMsg').textContent='この画像は読み込めませんでした。撮り直してください。';return}
+  if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(photoBlob);setPreview(photoUrl);
+  $('#readBtn').disabled=!canRead();
+  if(canRead())reading=readLabel();
+  else $('#aiMsg').textContent='ラベル読み取りは未設定です（右上の歯車から設定できます）。';
+};
+
+async function readLabel(){
+  const blob=photoBlob||(editing&&editing.photo);
+  if(!blob||!canRead())return;
+  readOk=false;$('#readBtn').disabled=true;$('#aiMsg').textContent='ラベルを読んでいます…';
+  try{
+    const small=await shrink(blob,1024);
+    const data=(await toB64(small)).split(',')[1];
+    const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
+    const r=await api('/read',{method:'POST',body:JSON.stringify({image:data}),signal:ctl.signal});
+    clearTimeout(tm);
+    if(r.status===401)throw new Error('合言葉が違います');
+    if(!r.ok)throw new Error('サーバーエラー '+r.status);
+    const d=await r.json();readOk=true;let filled=0;
+    const over=!editing;
+    const put=(k,v)=>{if(v==null||v==='')return;if(form[k].value&&!over)return;form[k].value=String(v);if(form[k].value)filled++};
+    put('name',d.name);put('brewery',d.brewery);
+    if(PREFS.includes(d.prefecture))put('pref',d.prefecture);
+    if(TYPES.includes(d.type))put('type',d.type);
+    put('rice',d.rice);
+    if(typeof d.polish==='number')put('polish',d.polish);
+    if(typeof d.abv==='number')put('abv',d.abv);
+    $('#aiMsg').textContent=filled?`「${form.name.value||'銘柄不明'}」として読み取りました。`:(editing?'ラベルから読み取れませんでした。下の欄から入力できます。':'ラベルから読み取れませんでした。登録後に「編集」から銘柄を入れられます。');
+  }catch(err){
+    $('#aiMsg').textContent=(navigator.onLine===false?'圏外なので、つながったら自動で読み取ります。':'読み取れませんでした（'+(err.name==='AbortError'?'時間切れ':err.message)+'）。つながり次第もう一度試します。');
+  }
+  $('#readBtn').disabled=!canRead();
+}
+$('#readBtn').onclick=()=>{reading=readLabel()};
+
+$('#saveBtn').onclick=async()=>{
+  if(saving)return;
+  saving=true;const b=$('#saveBtn');b.disabled=true;
+  if(reading){b.textContent='読み取り中…';try{await reading}catch{}reading=null}
+  b.textContent='保存中…';
+  try{
+    const base=editing?{...editing}:{id:newId(),createdAt:Date.now()};
+    if(photoBlob){base.photo=photoBlob;base.photoPending=true;if(canRead()&&!readOk&&!editing)base.needsRead=true}
+    if(!base.by&&cfg.name)base.by=cfg.name;
+    const num=v=>{const n=parseFloat(String(v).replace(/[^\d.]/g,''));return isNaN(n)?null:n};
+    Object.assign(base,{name:form.name.value.trim()||'銘柄不明',brewery:form.brewery.value.trim(),pref:form.pref.value,type:form.type.value,rice:form.rice.value.trim(),polish:num(form.polish.value),abv:num(form.abv.value),date:form.date.value,temp:form.temp.value,place:form.place.value.trim(),memo:form.memo.value,rating,sweet:+form.sweet.value,body:+form.body.value,updatedAt:Date.now()});
+    base.pending='put';if(photoBlob)base.photoAt=base.updatedAt;
+    await dbPut(base);
+    close();await reload();sync();
+  }catch(err){
+    $('#aiMsg').textContent='保存できませんでした。iPhoneの空き容量を確認してください。';
+  }
+  saving=false;b.disabled=false;b.textContent=editing?'保存する':'図鑑に登録';
+};
+
+function meter(v,l,r){const p=((+v||0)+2)/4*100;return `<div class="meter">${l}<i><b style="left:${p}%"></b></i>${r}</div>`}
+function openDet(id){
+  const it=items.find(i=>i.id===id);if(!it)return;const n=numbered()[id];
+  $('#dTitle').textContent=no(n)+'　'+(it.name||'');
+  const rows=[['蔵元',it.brewery],['都道府県',it.pref],['特定名称',it.type],['酒米',it.rice],['精米歩合',it.polish!=null?it.polish+'%':''],['度数',it.abv!=null?it.abv+'度':''],['飲んだ日',it.date],['場所',it.place],['飲み方',it.temp],['評価',it.rating?stars(it.rating):''],['記録した人',it.by]].filter(r=>r[1]);
+  $('#dBody').innerHTML=(it.photo?`<img class="dimg" alt="" src="${esc(imgSrc(it))}">`:'')+`<dl class="dl">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${meter(it.sweet,'甘口','辛口')}<div style="height:8px"></div>${meter(it.body,'淡麗','濃醇')}${it.memo?`<p class="memo">${esc(it.memo)}</p>`:''}`;
+  const acts=$('#dActs');
+  acts.innerHTML='<button class="btn red" id="dDel">削除</button><button class="btn pri" id="dEdit">編集</button>';
+  $('#dEdit').onclick=()=>{close();openForm(it)};
+  $('#dDel').onclick=()=>{
+    acts.innerHTML='<span style="align-self:center;font-size:14px">この記録を消しますか？元に戻せません。</span><button class="btn" id="dNo">やめる</button><button class="btn red" id="dYes">削除する</button>';
+    $('#dNo').onclick=()=>openDet(id);
+    $('#dYes').onclick=async()=>{try{const cur=await tx('readonly',st=>st.get(id));if(canRead()){cur.pending='del';await dbPut(cur)}else await dbDel(id);const u=urls.get(id);if(u){URL.revokeObjectURL(u.u);urls.delete(id)}close();await reload();sync()}catch{acts.insertAdjacentHTML('afterbegin','<span style="color:var(--shu)">削除できませんでした</span>')}};
+  };
+  open('#ovDet');
+}
+$('#grid').onclick=e=>{const c=e.target.closest('.card');if(c)openDet(c.dataset.id)};
+
+/* ---- 設定画面 ---- */
+$('#gearBtn').onclick=()=>{$('#cfgUrl').value=cfg.url;$('#cfgTok').value=cfg.tok;$('#cfgName').value=cfg.name;$('#cfgMsg').textContent='';$('#bkMsg').textContent='';open('#ovSet')};
+$('#cfgSave').onclick=()=>{
+  const u=$('#cfgUrl').value.trim(),t=$('#cfgTok').value.trim();
+  if(u&&!/^https:\/\//.test(u)){$('#cfgMsg').textContent='https:// で始まるURLを入れてください';return}
+  try{localStorage.setItem('sz-url',u);localStorage.setItem('sz-tok',t);localStorage.setItem('sz-name',$('#cfgName').value.trim());$('#cfgMsg').textContent='保存しました'}catch{$('#cfgMsg').textContent='保存できませんでした'}
+  lastErr='';render();sync();
+};
+$('#expBtn').onclick=async()=>{
+  $('#bkMsg').textContent='書き出し中…';
+  try{
+    const out=[];for(const it of items){const o={...it};delete o.pending;delete o.photoPending;delete o.photoAt;if(it.photo)o.photo=await toB64(it.photo);out.push(o)}
+    const blob=new Blob([JSON.stringify({app:'sake-zukan',v:1,exportedAt:new Date().toISOString(),items:out})],{type:'application/json'});
+    const name=`sake-zukan-${today()}.json`;
+    const file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});$('#bkMsg').textContent='共有先を選んで保存してください（「ファイルに保存」がおすすめ）。'}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();$('#bkMsg').textContent=`${items.length}本分を書き出しました。`}
+  }catch(err){$('#bkMsg').textContent=err.name==='AbortError'?'':'書き出せませんでした。'}
+};
+$('#impFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('#bkMsg').textContent='読み込み中…';
+  try{
+    const j=JSON.parse(await f.text());if(j.app!=='sake-zukan'||!Array.isArray(j.items))throw 0;
+    let n=0;
+    for(const o of j.items){if(!o||typeof o.id!=='string')continue;const it={...o};if(typeof o.photo==='string'&&o.photo.startsWith('data:image/'))it.photo=await (await fetch(o.photo)).blob();else delete it.photo;it.pending='put';it.photoPending=!!it.photo;it.updatedAt=Math.max(it.updatedAt||0,1);await dbPut(it);n++}
+    await reload();sync();$('#bkMsg').textContent=`${n}本分を読み込みました（同じ記録は上書き）。`;
+  }catch{$('#bkMsg').textContent='このファイルは読み込めませんでした。'}
+  e.target.value='';
+};
+
+/* ---- 起動 ---- */
+render();
+(async()=>{
+  try{idb=await openDB();await reload();try{await navigator.storage?.persist?.()}catch{}sync()}
+  catch{status('このブラウザでは保存できません。プライベートブラウズをオフにしてください。');$('#addBtn').disabled=true}
+})();
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
