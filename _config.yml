@@ -1,0 +1,5 @@
+# GitHub Pages の設定。作業用ファイルをサイトに出さない。
+exclude:
+  - CLAUDE.md
+  - README.md
+  - worker/
